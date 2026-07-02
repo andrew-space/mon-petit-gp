@@ -1,6 +1,7 @@
 import { demoLeague, demoLeagueMembers, demoSeasonBaseline } from "@/data/demo";
 import { getNextRace } from "@/lib/domain/races";
 import { PagePlaceholder } from "@/components/layout/page-placeholder";
+import { TrackPreview } from "@/components/races/track-preview";
 import Link from "next/link";
 
 const STATUS_LABELS: Record<string, string> = {
@@ -38,6 +39,7 @@ export function HomePage() {
               <span className={`text-sm font-semibold ${STATUS_COLORS[nextRace.status]}`}>
                 {STATUS_LABELS[nextRace.status]} · Round {nextRace.round}
               </span>
+              <TrackPreview race={nextRace} className="my-2 rounded-lg" />
               <Link
                 href="/pronostics"
                 className="mt-auto rounded-lg bg-racing px-3 py-2 text-center text-sm font-semibold text-white hover:bg-red-700 transition-colors"
