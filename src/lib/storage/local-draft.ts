@@ -1,17 +1,18 @@
 import type { Prediction } from "@/types";
 
-const predictionDraftPrefix = "mpgp:prediction-draft";
+const DEMO_PLAYER_ID = "demo-player";
+const DEMO_LEAGUE_ID = "demo-league";
 
-export function getPredictionDraftKey(raceId: string, leagueId: string): string {
-  return `${predictionDraftPrefix}:${leagueId}:${raceId}`;
+function getPredictionDraftKey(raceId: string): string {
+  return `mpgp:prediction:${DEMO_LEAGUE_ID}:${raceId}`;
 }
 
-export function readPredictionDraft(raceId: string, leagueId: string): Prediction | null {
+export function readPredictionDraft(raceId: string): Prediction | null {
   if (typeof window === "undefined") {
     return null;
   }
 
-  const value = window.localStorage.getItem(getPredictionDraftKey(raceId, leagueId));
+  const value = window.localStorage.getItem(getPredictionDraftKey(raceId));
   if (!value) {
     return null;
   }
@@ -25,7 +26,31 @@ export function writePredictionDraft(prediction: Prediction): void {
   }
 
   window.localStorage.setItem(
-    getPredictionDraftKey(prediction.raceId, prediction.leagueId),
+    getPredictionDraftKey(prediction.raceId),
     JSON.stringify(prediction)
   );
+}
+
+export function clearPredictionDraft(raceId: string): void {
+  if (typeof window === "undefined") {
+    return;
+  }
+
+  window.localStorage.removeItem(getPredictionDraftKey(raceId));
+}
+
+/** Helper pour créer un prono démo lié au joueur demo. */
+export function createDemoPrediction(raceId: string): Prediction {
+  return {
+    raceId,
+    playerId: DEMO_PLAYER_ID,
+    leagueId: DEMO_LEAGUE_ID,
+    podium: ["", "", ""],
+    poleDriverId: "",
+    fastestLapDriverId: "",
+    source: "local",
+    submittedAt: null,
+    updatedAt: new Date().toISOString(),
+    locked: false,
+  };
 }
