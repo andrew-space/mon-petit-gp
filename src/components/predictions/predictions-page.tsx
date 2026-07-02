@@ -46,15 +46,16 @@ export function PredictionsPage() {
         <aside className="rounded-3xl border border-white/10 bg-card p-5">
           <h3 className="text-base font-semibold text-white">Picks disponibles</h3>
           <ul className="mt-4 space-y-3 text-sm">
-            <li className="flex items-center gap-2 text-zinc-200"><span>🏆</span> P1 · Vainqueur — 7 pts</li>
-            <li className="flex items-center gap-2 text-zinc-200"><span>🥈</span> P2 · 2e place — 5 pts</li>
-            <li className="flex items-center gap-2 text-zinc-200"><span>🥉</span> P3 · 3e place — 3 pts</li>
+            <li className="flex items-center gap-2 text-zinc-200"><span>🏆</span> P1 · Vainqueur — 10 pts</li>
+            <li className="flex items-center gap-2 text-zinc-200"><span>🥈</span> P2 · 2e place — 8 pts</li>
+            <li className="flex items-center gap-2 text-zinc-200"><span>🥉</span> P3 · 3e place — 6 pts</li>
             <li className="flex items-center gap-2 text-zinc-200"><span>⚡</span> Pole position — 5 pts</li>
-            <li className="flex items-center gap-2 text-zinc-200"><span>💜</span> Meilleur tour — 3 pts</li>
-            <li className="mt-3 text-zinc-400 text-xs">Pilote sur le podium, mauvaise place : +1 pt</li>
+            <li className="flex items-center gap-2 text-zinc-200"><span>💜</span> Meilleur tour — 5 pts</li>
+            <li className="mt-3 text-zinc-400 text-xs">Pilote sur le podium, mauvaise place : +3 pts</li>
+            <li className="text-zinc-400 text-xs">🎯 Bonus podium parfait dans l'ordre : +10 pts</li>
           </ul>
           <div className="mt-6 rounded-2xl border border-racing/30 bg-racing/10 p-4 text-sm text-zinc-200">
-            <p className="font-semibold text-white">Maximum : 23 pts</p>
+            <p className="font-semibold text-white">Maximum : 44 pts</p>
             <p className="mt-1 text-xs text-zinc-400">
               Picker pilotes, verrouillage avant course et sauvegarde Supabase à brancher au Jet 3.
             </p>

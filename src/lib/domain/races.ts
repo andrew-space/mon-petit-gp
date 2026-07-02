@@ -19,6 +19,9 @@ export function getUpcomingRace(now: Date = new Date()): Race | undefined {
   });
 }
 
+/** Alias for getUpcomingRace — returns the next open or upcoming race. */
+export const getNextRace = getUpcomingRace;
+
 export function getRaceById(id: string): Race | undefined {
   return races.find((race) => race.id === id);
 }

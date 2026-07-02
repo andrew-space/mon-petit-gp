@@ -3,8 +3,10 @@ export type RaceStatus = "upcoming" | "open" | "locked" | "done";
 export interface Team {
   id: string;
   name: string;
+  shortName: string;
   slug: string;
   color: string;
+  accentColor?: string;
   code: string;
   constructorPointsSeason: number;
 }
@@ -39,14 +41,15 @@ export interface Race {
   vibe: string;
   trackSvgUrl: string;
   trackFallback: string;
+  trackAsset?: string;
   status: RaceStatus;
 }
 
 export interface RaceResult {
   raceId: string;
   podium: [string, string, string];
-  pole: string;
-  fastestLap: string;
+  poleDriverId: string;
+  fastestLapDriverId: string;
   publishedAt: string;
   official: boolean;
 }

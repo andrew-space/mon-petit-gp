@@ -1,16 +1,13 @@
-import type { Prediction } from "@/types";
+import type { Prediction, Race } from "@/types";
 
 export function createEmptyPrediction(raceId: string, leagueId: string, playerId: string): Prediction {
   return {
-    id: `prediction-${leagueId}-${raceId}-${playerId}`,
     raceId,
     leagueId,
     playerId,
-    p1: "",
-    p2: "",
-    p3: "",
-    pole: "",
-    fastestLap: "",
+    podium: ["", "", ""],
+    poleDriverId: "",
+    fastestLapDriverId: "",
     source: "local",
     submittedAt: null,
     updatedAt: new Date().toISOString(),
@@ -20,10 +17,15 @@ export function createEmptyPrediction(raceId: string, leagueId: string, playerId
 
 export function isPredictionComplete(prediction: Prediction): boolean {
   return (
-    prediction.p1.length > 0 &&
-    prediction.p2.length > 0 &&
-    prediction.p3.length > 0 &&
-    prediction.pole.length > 0 &&
-    prediction.fastestLap.length > 0
+    prediction.podium[0].length > 0 &&
+    prediction.podium[1].length > 0 &&
+    prediction.podium[2].length > 0 &&
+    prediction.poleDriverId.length > 0 &&
+    prediction.fastestLapDriverId.length > 0
   );
+}
+
+export function isPredictionLocked(prediction: Prediction, race: Race, now: Date = new Date()): boolean {
+  if (prediction.locked) return true;
+  return new Date(race.deadlineAt) <= now;
 }

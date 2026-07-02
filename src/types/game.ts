@@ -4,38 +4,43 @@ export type LeagueRole = "owner" | "admin" | "member";
 export type SkinRarity = "default" | "seasonal" | "premium";
 export type SkinUnlockType = "included" | "achievement" | "premium";
 
-/** Flat prediction: one driver ID per pick target. */
+/** Prediction: podium array + separate pole / fastest-lap picks. */
 export interface Prediction {
-  id: string;
+  id?: string;
   raceId: string;
   leagueId: string;
   playerId: string;
-  p1: string;
-  p2: string;
-  p3: string;
-  pole: string;
-  fastestLap: string;
+  /** Ordered podium picks: [P1 driverId, P2 driverId, P3 driverId] */
+  podium: [string, string, string];
+  poleDriverId: string;
+  fastestLapDriverId: string;
   source: PredictionSource;
   submittedAt: string | null;
   updatedAt: string;
   locked: boolean;
 }
 
-export interface ScoreItem {
-  target: "p1" | "p2" | "p3" | "pole" | "fastestLap";
-  icon: string;
-  label: string;
-  driverId: string;
-  officialDriverId: string;
-  points: number;
-  hit: boolean;
-  exact: boolean;
-}
-
 export interface ScoreBreakdown {
+  /** Points for P1 pick (0 or 10) */
+  p1Points: number;
+  /** Points for P2 pick (0 or 8) */
+  p2Points: number;
+  /** Points for P3 pick (0 or 6) */
+  p3Points: number;
+  /** Points for podium picks that landed on the podium but at the wrong position (+3 each) */
+  podiumMisplacedPoints: number;
+  /** Points for pole position pick (0 or 5) */
+  polePoints: number;
+  /** Points for fastest lap pick (0 or 5) */
+  fastestLapPoints: number;
+  /** Bonus for all three podium picks in the exact correct order (0 or 10) */
+  bonusPerfectPodium: number;
+  /** Sum of all points for this race */
   total: number;
+  /** Theoretical maximum (44) */
   max: number;
-  items: ScoreItem[];
+  /** Human-readable lines for display in the UI */
+  details: string[];
 }
 
 export interface PlayerProfile {
