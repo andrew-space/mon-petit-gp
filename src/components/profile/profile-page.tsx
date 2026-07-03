@@ -1,7 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { RacingShell } from "@/components/ui/racing-shell";
 import { SectionHeader } from "@/components/ui/section-header";
@@ -63,6 +65,9 @@ export function ProfilePage() {
       <Card className="space-y-2">
         <SectionHeader title="État du compte" />
         <p className="text-sm text-zinc-300">Compte en ligne bientôt.</p>
+        <Link href="/ligues">
+          <Button variant="ghost">Ouvrir Ligues en ligne bientôt</Button>
+        </Link>
       </Card>
     </div>
   );

@@ -12,6 +12,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { RacingShell } from "@/components/ui/racing-shell";
 import { SectionHeader } from "@/components/ui/section-header";
+import { getCountryFlag } from "@/lib/domain/flags";
 import { getActiveDrivers } from "@/lib/domain/drivers";
 import type { Prediction, ScoreBreakdown } from "@/types";
 
@@ -60,7 +61,9 @@ export function RankingsPage() {
                   : "border-white/10 bg-zinc-900/70 text-zinc-300 hover:border-racing/40"
               }`}
             >
-              <p className="font-semibold">{race.circuit}</p>
+              <p className="font-semibold">
+                {getCountryFlag(race.countryCode)} {race.circuit}
+              </p>
               <p className="text-xs text-zinc-400">{race.short}</p>
             </button>
           ))}

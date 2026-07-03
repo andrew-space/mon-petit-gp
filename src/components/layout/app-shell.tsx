@@ -12,7 +12,7 @@ export function AppShell({ children }: AppShellProps) {
   return (
     <div className="min-h-screen overflow-x-clip">
       <MainNav />
-      <main className="mx-auto flex min-h-[calc(100vh-9rem)] w-full max-w-6xl flex-col px-4 pb-44 pt-6 sm:px-6 sm:pb-32 sm:pt-8 lg:px-8">
+      <main className="mx-auto flex min-h-[calc(100vh-9rem)] w-full max-w-6xl flex-col px-4 pb-32 pt-6 sm:px-6 sm:pb-24 sm:pt-8 lg:px-8">
         {children}
       </main>
       <LegalFooter />

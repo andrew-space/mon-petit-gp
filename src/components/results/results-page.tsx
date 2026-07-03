@@ -14,6 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { SectionHeader } from "@/components/ui/section-header";
+import { getCountryFlag } from "@/lib/domain/flags";
 import type { Prediction, ScoreBreakdown } from "@/types";
 
 export function ResultsPage() {
@@ -49,8 +50,8 @@ export function ResultsPage() {
   }
 
   return (
-    <div className="space-y-6">
-      <RaceSpotlight race={selectedRace} statusText={resultStatusLabel(raceStatus, Boolean(raceResult))} />
+    <div className="space-y-5">
+      <RaceSpotlight race={selectedRace} statusText={resultStatusLabel(raceStatus, Boolean(raceResult))} compact />
 
       <Card className="space-y-3">
         <SectionHeader title="Course sélectionnée" description="Choisis la course pour vérifier ton prono local et l’état du calcul." />
@@ -66,7 +67,9 @@ export function ResultsPage() {
                   : "border-white/10 bg-zinc-900/70 text-zinc-300 hover:border-racing/40"
               }`}
             >
-              <p className="font-semibold">{race.circuit}</p>
+              <p className="font-semibold">
+                {getCountryFlag(race.countryCode)} {race.circuit}
+              </p>
               <p className="text-xs text-zinc-400">{race.short}</p>
             </button>
           ))}

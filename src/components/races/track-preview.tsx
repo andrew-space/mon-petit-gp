@@ -4,10 +4,10 @@ import { getRaceTrackAsset } from "@/data/tracks";
 interface TrackPreviewProps {
   race: Race;
   className?: string;
-  compact?: boolean;
+  variant?: "hero" | "card" | "compact";
 }
 
-export function TrackPreview({ race, className = "", compact = false }: TrackPreviewProps) {
+export function TrackPreview({ race, className = "", variant = "card" }: TrackPreviewProps) {
   const track = getRaceTrackAsset(race);
   const path = track?.path ?? race.trackFallback;
   const viewBox = track?.viewBox ?? "0 0 210 180";
@@ -25,7 +25,7 @@ export function TrackPreview({ race, className = "", compact = false }: TrackPre
   return (
     <div
       className={`relative overflow-hidden rounded-3xl border border-white/10 bg-zinc-950/90 ${
-        compact ? "min-h-[130px]" : "min-h-[230px]"
+        variant === "hero" ? "min-h-[220px]" : variant === "card" ? "min-h-[156px]" : "min-h-[108px]"
       } ${className}`}
     >
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_0%,rgba(232,0,29,0.28),transparent_54%)]" />
@@ -33,7 +33,11 @@ export function TrackPreview({ race, className = "", compact = false }: TrackPre
         <span>Track view</span>
         <span>{track?.label ?? race.circuit}</span>
       </div>
-      <svg viewBox={viewBox} className="relative h-full w-full p-5 sm:p-6" aria-label={`Tracé ${race.circuit}`}>
+      <svg
+        viewBox={viewBox}
+        className={`relative h-full w-full ${variant === "compact" ? "p-4" : "p-5 sm:p-6"}`}
+        aria-label={`Tracé ${race.circuit}`}
+      >
         <path
           d={path}
           fill="none"

@@ -11,6 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { getActiveDrivers } from "@/lib/domain/drivers";
+import { getCountryFlag } from "@/lib/domain/flags";
 import { getJulyTestRaces, getNextRace, getRaceById, getRaceStatus } from "@/lib/domain/races";
 import { createEmptyPrediction, isPredictionLocked } from "@/lib/domain/predictions";
 import { readPredictionDraft, writePredictionDraft } from "@/lib/storage/local-draft";
@@ -117,8 +118,8 @@ export function PredictionsPage() {
   }
 
   return (
-    <div className="space-y-6">
-      <RaceSpotlight race={selectedRace} statusText={statusToLabel(status)} />
+    <div className="space-y-5">
+      <RaceSpotlight race={selectedRace} statusText={statusToLabel(status)} compact />
 
       <Card className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -137,21 +138,23 @@ export function PredictionsPage() {
                   : "border-white/10 bg-zinc-900/70 text-zinc-300 hover:border-racing/40"
               }`}
             >
-              <p className="font-semibold">{race.circuit}</p>
+              <p className="font-semibold">
+                {getCountryFlag(race.countryCode)} {race.circuit}
+              </p>
               <p className="text-xs text-zinc-400">{race.short}</p>
             </button>
           ))}
         </div>
       </Card>
 
-      <div className="grid gap-5 xl:grid-cols-[1.3fr_0.7fr]">
+      <div className="grid gap-4 xl:grid-cols-[1.3fr_0.7fr]">
         <Card className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-lg font-semibold text-white">Pronostic course</h2>
             <Badge tone={locked ? "warning" : "success"}>{locked ? "Verrouillé" : "Ouvert"}</Badge>
           </div>
 
-          <div className="grid grid-cols-2 gap-2 md:grid-cols-5">
+          <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
             {targetOrder.map((target) => (
               <PredictionTargetCard
                 key={target}
