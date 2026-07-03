@@ -1,4 +1,4 @@
-import { RankingsPage } from "@/components/results/rankings-page";
+import { RankingsPage } from "@/components/rankings/rankings-page";
 
 export default function Page() {
   return <RankingsPage />;

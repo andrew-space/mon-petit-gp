@@ -9,9 +9,9 @@ interface AppShellProps {
 
 export function AppShell({ children }: AppShellProps) {
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen overflow-x-clip">
       <MainNav />
-      <main className="mx-auto flex min-h-[calc(100vh-9rem)] w-full max-w-6xl flex-col px-4 pb-28 pt-8 sm:px-6 lg:px-8">
+      <main className="mx-auto flex min-h-[calc(100vh-9rem)] w-full max-w-6xl flex-col px-4 pb-36 pt-6 sm:px-6 sm:pt-8 lg:px-8">
         {children}
       </main>
       <MobileNav />

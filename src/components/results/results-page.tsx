@@ -1,17 +1,22 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { calculateScore } from "@/lib/domain/scoring";
-import { getNextRace } from "@/lib/domain/races";
-import { findDriverById } from "@/lib/domain/drivers";
-import { readPredictionDraft } from "@/lib/storage/local-draft";
-import { PagePlaceholder } from "@/components/layout/page-placeholder";
-import { demoOfficialResults, demoProfiles } from "@/data/demo";
-import type { Prediction, ScoreBreakdown } from "@/types";
 import Link from "next/link";
+import { useEffect, useState } from "react";
 
-/** Demo prediction — if no localStorage prno exists. */
-const DEMO_PREDICTION: Prediction = {
+import { demoLeagueMembers, demoOfficialResults, demoProfiles } from "@/data/demo";
+import { findDriverById } from "@/lib/domain/drivers";
+import { getNextRace } from "@/lib/domain/races";
+import { calculateScore } from "@/lib/domain/scoring";
+import { readPredictionDraft } from "@/lib/storage/local-draft";
+import { RaceSpotlight } from "@/components/races/race-spotlight";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { RacingShell } from "@/components/ui/racing-shell";
+import { SectionHeader } from "@/components/ui/section-header";
+import type { Prediction, ScoreBreakdown } from "@/types";
+
+const FALLBACK_PREDICTION: Prediction = {
   raceId: "2026-austria",
   leagueId: "demo-league",
   playerId: "demo-player",
@@ -26,142 +31,150 @@ const DEMO_PREDICTION: Prediction = {
 
 export function ResultsPage() {
   const nextRace = getNextRace();
-  const myProfile = demoProfiles[0];
-  const demoResult = demoOfficialResults[0];
+  const officialResult = demoOfficialResults[0];
+  const me = demoProfiles[0];
+  const rankDemo = demoLeagueMembers.find((member) => member.me)?.rank ?? 3;
 
-  const [prediction, setPrediction] = useState<Prediction | null>(null);
-  const [scoreBreakdown, setScoreBreakdown] = useState<ScoreBreakdown | null>(null);
+  const [prediction, setPrediction] = useState<Prediction>(FALLBACK_PREDICTION);
+  const [score, setScore] = useState<ScoreBreakdown | null>(null);
 
   useEffect(() => {
-    if (!nextRace) {
-      setPrediction(null);
-      return;
-    }
+    if (!nextRace) return;
+    const localPrediction = readPredictionDraft(nextRace.id);
+    const selected = localPrediction ?? FALLBACK_PREDICTION;
+    setPrediction(selected);
+    setScore(calculateScore(selected, officialResult));
+  }, [nextRace, officialResult]);
 
-    const draft = readPredictionDraft(nextRace.id);
-    const toUse = draft || DEMO_PREDICTION;
-    setPrediction(toUse);
-    setScoreBreakdown(calculateScore(toUse, demoResult));
-  }, [nextRace]);
-
-  if (!scoreBreakdown || !prediction) {
+  if (!nextRace || !score) {
     return (
-      <PagePlaceholder
-        eyebrow="Résultats"
-        title="En attente de résultats officiels..."
-        description="Les résultats du Grand Prix prochain s'afficheront ici avec votre score calculé."
-      />
+      <Card className="grid min-h-[220px] place-items-center">
+        <p className="text-sm text-zinc-400">Résultats indisponibles pour le moment.</p>
+      </Card>
     );
   }
 
   return (
-    <PagePlaceholder
-      eyebrow="Résultats"
-      title={`Résultats — ${nextRace?.name || "GP"}`}
-      description="Voici le résultat officiel demo et votre score calculé."
-    >
-      <div className="grid gap-4 lg:grid-cols-[1fr_1.3fr]">
-        {/* Résultat officiel */}
-        <section className="rounded-3xl border border-white/10 bg-card p-5">
-          <h3 className="mb-4 text-sm font-semibold uppercase tracking-widest text-zinc-400">
-            Résultat officiel (démo)
-          </h3>
+    <div className="space-y-5">
+      <RaceSpotlight race={nextRace} statusText="Résultats demo" />
 
-          <div className="space-y-3">
-            {demoResult.podium.map((driverId, i) => {
-              const driver = findDriverById(driverId);
-              const labels = ["🏆 P1", "🥈 P2", "🥉 P3"];
-              return (
-                <div key={i} className="rounded-2xl bg-muted p-3">
-                  <p className="text-xs text-zinc-400">{labels[i]}</p>
-                  <p className="mt-1 font-semibold text-white">
-                    {driver?.displayName || driverId}
-                  </p>
-                </div>
-              );
-            })}
-          </div>
+      <RacingShell className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <HeroStat title="Score total" value={`${score.total} / ${score.max}`} tone="danger" />
+        <HeroStat title="Rang demo" value={`#${rankDemo}`} />
+        <HeroStat title="Joueur" value={me?.displayName ?? "Toi"} />
+        <HeroStat title="Mode" value={prediction.submittedAt ? "Prono sauvegardé" : "Prono demo"} />
+      </RacingShell>
 
-          <div className="mt-5 space-y-3 border-t border-white/10 pt-5">
-            <div className="rounded-2xl bg-muted p-3">
-              <p className="text-xs text-zinc-400">⚡ Pole</p>
-              <p className="mt-1 font-semibold text-white">
-                {findDriverById(demoResult.poleDriverId)?.displayName || demoResult.poleDriverId}
-              </p>
-            </div>
-            <div className="rounded-2xl bg-muted p-3">
-              <p className="text-xs text-zinc-400">💜 Meilleur tour</p>
-              <p className="mt-1 font-semibold text-white">
-                {findDriverById(demoResult.fastestLapDriverId)?.displayName || demoResult.fastestLapDriverId}
-              </p>
-            </div>
-          </div>
-        </section>
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Card className="space-y-3">
+          <SectionHeader title="Résultat officiel demo" />
+          {officialResult.podium.map((driverId, index) => (
+            <ResultRow key={`${driverId}-${index}`} label={`P${index + 1}`} driverId={driverId} />
+          ))}
+          <ResultRow label="Pole" driverId={officialResult.poleDriverId} />
+          <ResultRow label="Meilleur tour" driverId={officialResult.fastestLapDriverId} />
+        </Card>
 
-        {/* Score breakdown */}
-        <section className="rounded-3xl border border-white/10 bg-card p-5">
-          <div className="mb-6 flex items-baseline justify-between">
-            <h3 className="text-sm font-semibold uppercase tracking-widest text-zinc-400">Votre score</h3>
-            <span className="text-3xl font-black text-racing">
-              {scoreBreakdown.total} <span className="text-base font-normal text-zinc-400">/ {scoreBreakdown.max}</span>
-            </span>
-          </div>
-
-          {/* Point breakdown grid */}
-          <div className="mb-5 grid grid-cols-2 gap-2 sm:grid-cols-3">
-            {[
-              { label: "P1", pts: scoreBreakdown.p1Points },
-              { label: "P2", pts: scoreBreakdown.p2Points },
-              { label: "P3", pts: scoreBreakdown.p3Points },
-              { label: "Podium ±", pts: scoreBreakdown.podiumMisplacedPoints },
-              { label: "Pole", pts: scoreBreakdown.polePoints },
-              { label: "Fastest", pts: scoreBreakdown.fastestLapPoints },
-            ].map(({ label, pts }) => (
-              <div key={label} className="rounded-lg bg-muted p-3 text-center">
-                <p className="text-xs font-semibold text-zinc-400">{label}</p>
-                <p className={`mt-1 text-lg font-bold ${pts > 0 ? "text-racing" : "text-zinc-600"}`}>
-                  {pts}
-                </p>
-              </div>
-            ))}
-          </div>
-
-          {scoreBreakdown.bonusPerfectPodium > 0 && (
-            <div className="mb-5 rounded-lg border border-racing/30 bg-racing/10 p-3 text-center text-sm font-semibold text-white">
-              🎯 Bonus podium parfait · +{scoreBreakdown.bonusPerfectPodium} pts
-            </div>
-          )}
-
-          {/* Details */}
-          <div className="border-t border-white/10 pt-5">
-            <p className="text-xs font-semibold uppercase tracking-widest text-zinc-400 mb-3">Détails</p>
-            <ul className="space-y-2">
-              {scoreBreakdown.details.map((line, i) => (
-                <li key={i} className="flex items-start gap-2 text-sm text-zinc-300">
-                  <span className="mt-0.5 text-zinc-500">·</span>
-                  {line}
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          {/* Actions */}
-          <div className="mt-6 flex gap-2">
-            <Link
-              href="/classement"
-              className="flex-1 rounded-lg bg-white/10 px-4 py-2 text-center text-sm font-semibold text-white hover:bg-white/20 transition-colors"
-            >
-              📊 Classement
-            </Link>
-            <Link
-              href="/pronostics"
-              className="flex-1 rounded-lg bg-racing px-4 py-2 text-center text-sm font-semibold text-white hover:bg-red-700 transition-colors"
-            >
-              ➕ Pronostic suivant
-            </Link>
-          </div>
-        </section>
+        <Card className="space-y-3">
+          <SectionHeader title="Ton prono" description={prediction.submittedAt ? "Depuis localStorage" : "Fallback demo"} />
+          {prediction.podium.map((driverId, index) => (
+            <ResultRow key={`${driverId}-${index}`} label={`P${index + 1}`} driverId={driverId} />
+          ))}
+          <ResultRow label="Pole" driverId={prediction.poleDriverId} />
+          <ResultRow label="Meilleur tour" driverId={prediction.fastestLapDriverId} />
+        </Card>
       </div>
-    </PagePlaceholder>
+
+      <Card className="space-y-3">
+        <SectionHeader title="Breakdown des points" />
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+          <BreakdownBadge label="P1" value={score.p1Points} />
+          <BreakdownBadge label="P2" value={score.p2Points} />
+          <BreakdownBadge label="P3" value={score.p3Points} />
+          <BreakdownBadge label="Podium désordonné" value={score.podiumMisplacedPoints} />
+          <BreakdownBadge label="Pole" value={score.polePoints} />
+          <BreakdownBadge label="Meilleur tour" value={score.fastestLapPoints} />
+          <BreakdownBadge label="Bonus podium parfait" value={score.bonusPerfectPodium} />
+          <BreakdownBadge label="Total" value={score.total} highlight />
+        </div>
+        <ul className="space-y-1 text-sm text-zinc-300">
+          {score.details.map((line) => (
+            <li key={line} className="rounded-xl bg-white/5 px-3 py-2">
+              {line}
+            </li>
+          ))}
+        </ul>
+      </Card>
+
+      <Card className="space-y-3">
+        <SectionHeader title="Carte partage" description="Simple, visuelle, prête pour un copier-coller." />
+        <div className="rounded-2xl border border-racing/30 bg-racing/10 p-4">
+          <p className="text-sm text-zinc-100">
+            {me?.displayName} marque <strong className="text-white">{score.total} pts</strong> sur {nextRace.short}. #monpetitgp
+          </p>
+        </div>
+        <div className="grid gap-2 sm:grid-cols-2">
+          <Link href="/classement">
+            <Button fullWidth variant="ghost">
+              Voir le classement
+            </Button>
+          </Link>
+          <Link href="/pronostics">
+            <Button fullWidth>Faire le prochain prono</Button>
+          </Link>
+        </div>
+      </Card>
+    </div>
+  );
+}
+
+interface HeroStatProps {
+  title: string;
+  value: string;
+  tone?: "neutral" | "danger";
+}
+
+function HeroStat({ title, value, tone = "neutral" }: HeroStatProps) {
+  return (
+    <div className="rounded-2xl border border-white/10 bg-zinc-900/80 p-3">
+      <p className="text-xs uppercase tracking-[0.15em] text-zinc-400">{title}</p>
+      <p className={`mt-1 text-xl font-black ${tone === "danger" ? "text-racing-glow" : "text-white"}`}>{value}</p>
+    </div>
+  );
+}
+
+interface ResultRowProps {
+  label: string;
+  driverId: string;
+}
+
+function ResultRow({ label, driverId }: ResultRowProps) {
+  const driver = findDriverById(driverId);
+
+  return (
+    <div className="flex items-center justify-between rounded-xl bg-white/5 px-3 py-2 text-sm">
+      <span className="text-zinc-400">{label}</span>
+      <span className="font-semibold text-white">{driver?.displayName ?? driverId}</span>
+    </div>
+  );
+}
+
+interface BreakdownBadgeProps {
+  label: string;
+  value: number;
+  highlight?: boolean;
+}
+
+function BreakdownBadge({ label, value, highlight = false }: BreakdownBadgeProps) {
+  return (
+    <div
+      className={`rounded-xl border px-3 py-2 text-center ${
+        highlight ? "border-racing/35 bg-racing/10" : "border-white/10 bg-white/5"
+      }`}
+    >
+      <p className="text-[11px] uppercase tracking-[0.14em] text-zinc-400">{label}</p>
+      <p className="mt-1 text-lg font-bold text-white">{value}</p>
+      {highlight ? <Badge tone="danger">Pts</Badge> : null}
+    </div>
   );
 }

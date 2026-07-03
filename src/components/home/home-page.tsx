@@ -1,99 +1,103 @@
-import { demoLeague, demoLeagueMembers, demoSeasonBaseline } from "@/data/demo";
-import { getNextRace } from "@/lib/domain/races";
-import { PagePlaceholder } from "@/components/layout/page-placeholder";
-import { TrackPreview } from "@/components/races/track-preview";
 import Link from "next/link";
 
-const STATUS_LABELS: Record<string, string> = {
-  done: "Terminé",
-  locked: "Verrouillé",
-  open: "Ouvert",
-  upcoming: "À venir",
-};
+import { demoLeague, demoLeagueMembers } from "@/data/demo-leagues";
+import { getNextRace } from "@/lib/domain/races";
+import { RaceCard } from "@/components/races/race-card";
+import { RaceSpotlight } from "@/components/races/race-spotlight";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { RacingShell } from "@/components/ui/racing-shell";
+import { SectionHeader } from "@/components/ui/section-header";
 
-const STATUS_COLORS: Record<string, string> = {
-  done: "text-zinc-400",
-  locked: "text-amber-400",
-  open: "text-green-400",
-  upcoming: "text-racing-glow",
+const statusText: Record<string, string> = {
+  done: "Course passée",
+  locked: "Pronos verrouillés",
+  open: "Pronos ouverts",
+  upcoming: "Démo locale",
 };
 
 export function HomePage() {
   const nextRace = getNextRace();
-  const myMember = demoLeagueMembers.find((m) => m.me);
+  const me = demoLeagueMembers.find((member) => member.me);
 
   return (
-    <PagePlaceholder
-      eyebrow="Saison 2026"
-      title="Mon Petit GP"
-      description="Pronostics motorsport entre amis. Choisissez vos P1 · P2 · P3 · Pole · Meilleur tour avant le feu rouge, gagnez des points, grimpez au classement de votre ligue."
-    >
+    <div className="space-y-5">
+      <RacingShell className="space-y-4">
+        <SectionHeader
+          eyebrow="Mon Petit GP"
+          title="Ton GP. Tes pronos."
+          description="5 choix avant le départ, score calculé après l’arrivée, puis duel entre amis au classement."
+        />
+        <div className="grid gap-2 sm:grid-cols-3">
+          <Link href="/pronostics">
+            <Button fullWidth size="lg">
+              Faire mon prono
+            </Button>
+          </Link>
+          <Link href="/resultats">
+            <Button variant="ghost" fullWidth size="lg">
+              Voir les résultats demo
+            </Button>
+          </Link>
+          <Link href="/classement">
+            <Button variant="chip" fullWidth size="lg">
+              Classement
+            </Button>
+          </Link>
+        </div>
+      </RacingShell>
+
+      {nextRace ? (
+        <RaceSpotlight race={nextRace} statusText={statusText[nextRace.status] ?? "Démo locale"} />
+      ) : null}
+
       <div className="grid gap-4 lg:grid-cols-3">
-        {/* Prochain GP */}
-        <article className="flex flex-col gap-3 rounded-3xl border border-white/10 bg-card p-5">
-          <p className="text-xs font-semibold uppercase tracking-[0.25em] text-zinc-400">Prochain Grand Prix</p>
-          {nextRace ? (
-            <>
-              <h2 className="text-xl font-semibold text-white">{nextRace.name}</h2>
-              <p className="text-sm text-zinc-300">{nextRace.circuit}</p>
-              <span className={`text-sm font-semibold ${STATUS_COLORS[nextRace.status]}`}>
-                {STATUS_LABELS[nextRace.status]} · Round {nextRace.round}
-              </span>
-              <TrackPreview race={nextRace} className="my-2 rounded-lg" />
-              <Link
-                href="/pronostics"
-                className="mt-auto rounded-lg bg-racing px-3 py-2 text-center text-sm font-semibold text-white hover:bg-red-700 transition-colors"
-              >
-                ➕ Faire mon prono
-              </Link>
-            </>
-          ) : (
-            <p className="text-sm text-zinc-400">Saison 2026 terminée.</p>
-          )}
-        </article>
+        {nextRace ? <RaceCard race={nextRace} /> : null}
 
-        {/* Ma ligue */}
-        <article className="flex flex-col gap-3 rounded-3xl border border-white/10 bg-card p-5">
-          <p className="text-xs font-semibold uppercase tracking-[0.25em] text-zinc-400">Ma ligue</p>
-          <h2 className="text-xl font-semibold text-white">{demoLeague.name}</h2>
-          <p className="text-sm text-zinc-300">{demoLeague.members} membres · saison {demoLeague.season}</p>
-          {myMember && (
-            <p className="text-sm font-semibold" style={{ color: myMember.color }}>
-              {myMember.points} pts · #{myMember.rank}
-            </p>
-          )}
-          <Link
-            href="/classement"
-            className="mt-auto rounded-lg border border-white/10 px-3 py-2 text-center text-sm font-semibold text-white hover:bg-white/5 transition-colors"
-          >
-            📊 Voir le classement
+        <Card className="space-y-3">
+          <SectionHeader title="Ligue active" description={`${demoLeague.members} membres · code ${demoLeague.inviteCode}`} />
+          {me ? (
+            <div className="rounded-2xl border border-racing/30 bg-racing/10 p-3">
+              <p className="text-xs uppercase tracking-[0.15em] text-racing-glow">Toi</p>
+              <p className="mt-1 text-lg font-bold text-white">
+                #{me.rank} · {me.points} pts
+              </p>
+            </div>
+          ) : null}
+          <Link href="/ligues">
+            <Button variant="ghost" fullWidth>
+              Voir les ligues
+            </Button>
           </Link>
-        </article>
+        </Card>
 
-        {/* Résultats démo */}
-        <article className="flex flex-col gap-3 rounded-3xl border border-white/10 bg-card p-5">
-          <p className="text-xs font-semibold uppercase tracking-[0.25em] text-zinc-400">Résultats démo</p>
-          <div className="space-y-2">
-            {demoSeasonBaseline.slice(-3).map((gp) => (
-              <div key={gp.id} className="flex items-center justify-between text-sm">
-                <span className="text-zinc-300">{gp.short}</span>
-                <span className="font-semibold text-white">{gp.pts} pts</span>
-              </div>
-            ))}
+        <Card className="space-y-3">
+          <SectionHeader title="Comment jouer" />
+          <div className="grid gap-2 text-sm">
+            <Step label="01" text="Choisis P1, P2, P3, Pole, meilleur tour." />
+            <Step label="02" text="Sauvegarde ton prono avant la deadline." />
+            <Step label="03" text="Compare ton score avec ta ligue." />
           </div>
-          <Link
-            href="/resultats"
-            className="mt-auto rounded-lg border border-white/10 px-3 py-2 text-center text-sm font-semibold text-white hover:bg-white/5 transition-colors"
-          >
-            📈 Voir les scores
-          </Link>
-        </article>
+          <Badge tone="warning">Alpha locale — comptes et ligues en ligne bientôt</Badge>
+        </Card>
       </div>
+    </div>
+  );
+}
 
-      {/* Alpha notice */}
-      <div className="mt-6 rounded-2xl border border-amber-500/30 bg-amber-500/5 p-4 text-center text-sm text-amber-100">
-        <p>🚀 <strong>Alpha locale</strong> — les comptes et Supabase arrivent au Jet 4.</p>
-      </div>
-    </PagePlaceholder>
+interface StepProps {
+  label: string;
+  text: string;
+}
+
+function Step({ label, text }: StepProps) {
+  return (
+    <div className="grid grid-cols-[36px_1fr] items-start gap-2 rounded-2xl bg-white/5 p-2.5">
+      <span className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-zinc-950 text-xs font-bold text-white">
+        {label}
+      </span>
+      <p className="text-zinc-200">{text}</p>
+    </div>
   );
 }

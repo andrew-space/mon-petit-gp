@@ -1,59 +1,77 @@
-import { demoLeagues } from "@/data/demo";
-import { PagePlaceholder } from "@/components/layout/page-placeholder";
+"use client";
+
+import { useState } from "react";
+
+import { demoLeague, demoLeagueMembers, demoLeagues } from "@/data/demo-leagues";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { RacingShell } from "@/components/ui/racing-shell";
+import { SectionHeader } from "@/components/ui/section-header";
 
 export function LeaguesPage() {
-  const activeLeague = demoLeagues.find((l) => l.active);
+  const [copyMessage, setCopyMessage] = useState<string | null>(null);
+
+  async function copyLeagueCode() {
+    try {
+      await navigator.clipboard.writeText(demoLeague.inviteCode);
+      setCopyMessage("Code copié ✅");
+    } catch {
+      setCopyMessage("Impossible de copier automatiquement. Code: " + demoLeague.inviteCode);
+    }
+  }
 
   return (
-    <PagePlaceholder
-      eyebrow="Ligues"
-      title="Vos ligues privées entre amis."
-      description="Créez une ligue, partagez le code d'invitation, et comparez vos pronostics à chaque Grand Prix. Le classement se met à jour automatiquement après publication des résultats officiels."
-    >
-      <div className="grid gap-4 lg:grid-cols-3">
-        {demoLeagues.map((league) => (
-          <article
-            key={league.id}
-            className={`flex flex-col gap-3 rounded-3xl border p-5 ${
-              league.active
-                ? "border-racing/40 bg-racing/10"
-                : "border-white/10 bg-card"
-            }`}
-          >
-            <div className="flex items-center gap-3">
-              <span
-                className="h-3 w-3 rounded-full"
-                style={{ backgroundColor: league.color }}
-              />
-              <span className={`text-xs font-semibold uppercase tracking-[0.2em] ${league.active ? "text-racing-glow" : "text-zinc-400"}`}>
-                {league.active ? "Active" : "Inactive"}
-              </span>
-            </div>
-            <h2 className="text-lg font-semibold text-white">{league.name}</h2>
-            <p className="text-sm text-zinc-300">{league.members} membres · Saison {league.season}</p>
-            <p className="rounded-xl bg-white/5 px-3 py-2 font-mono text-sm text-zinc-200">
-              {league.inviteCode}
-            </p>
-          </article>
-        ))}
+    <div className="space-y-5">
+      <RacingShell>
+        <SectionHeader
+          eyebrow="Ligues"
+          title="Crée ou rejoins ton paddock"
+          description="Une ligue = un code, un groupe, un classement. Mode local en attendant les comptes."
+          action={
+            <Button variant="ghost" onClick={copyLeagueCode}>
+              Copier code demo
+            </Button>
+          }
+        />
+        {copyMessage ? <p className="mt-2 text-xs text-zinc-300">{copyMessage}</p> : null}
+      </RacingShell>
 
-        <article className="flex flex-col gap-3 rounded-3xl border border-dashed border-racing/30 bg-racing/5 p-5">
-          <h2 className="text-lg font-semibold text-white">+ Nouvelle ligue</h2>
-          <p className="text-sm text-zinc-300">
-            Créez une ligue, invitez vos amis par code, et c'est parti pour la saison.
-          </p>
-          <p className="text-xs text-zinc-500">Fonctionnalité disponible au Jet 4 (Supabase Auth).</p>
-        </article>
-      </div>
-
-      {activeLeague && (
-        <div className="rounded-3xl border border-white/10 bg-card p-5">
-          <p className="text-sm font-semibold text-zinc-300">Ligue active : {activeLeague.name}</p>
-          <p className="mt-2 text-sm text-zinc-400">
-            Prochain GP verrouillé → pronos en cours → calcul des points à la publication des résultats officiels.
-          </p>
+      <Card className="space-y-3">
+        <SectionHeader title="Ligue active" description={`${demoLeague.name} · ${demoLeague.members} membres`} />
+        <div className="flex flex-wrap gap-2">
+          <Badge tone="danger">{demoLeague.inviteCode}</Badge>
+          <Badge>{demoLeague.visibility}</Badge>
+          <Badge>Saison {demoLeague.season}</Badge>
         </div>
-      )}
-    </PagePlaceholder>
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {demoLeagueMembers.map((member) => (
+            <div key={member.id} className="rounded-xl border border-white/10 bg-white/5 px-3 py-2">
+              <p className="text-sm font-semibold text-white">{member.displayName}</p>
+              <p className="text-xs text-zinc-400">
+                #{member.rank} · {member.points} pts
+              </p>
+            </div>
+          ))}
+        </div>
+      </Card>
+
+      <Card className="space-y-3">
+        <SectionHeader title="Mes autres ligues demo" />
+        <div className="grid gap-2 sm:grid-cols-2">
+          {demoLeagues.map((league) => (
+            <div key={league.id} className="rounded-xl border border-white/10 bg-zinc-900/75 px-3 py-2">
+              <p className="text-sm font-semibold text-white">{league.name}</p>
+              <p className="text-xs text-zinc-400">
+                {league.inviteCode} · {league.members} membres
+              </p>
+            </div>
+          ))}
+        </div>
+        <p className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-100">
+          Comptes bientôt : création/join en ligne arrivera avec Supabase.
+        </p>
+      </Card>
+    </div>
   );
 }
