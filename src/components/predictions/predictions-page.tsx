@@ -11,14 +11,14 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { getActiveDrivers } from "@/lib/domain/drivers";
-import { getNextRace } from "@/lib/domain/races";
+import { getJulyTestRaces, getNextRace, getRaceById, getRaceStatus } from "@/lib/domain/races";
 import { createEmptyPrediction, isPredictionLocked } from "@/lib/domain/predictions";
-import { createDemoPrediction, readPredictionDraft, writePredictionDraft } from "@/lib/storage/local-draft";
+import { readPredictionDraft, writePredictionDraft } from "@/lib/storage/local-draft";
 import { teams2026 } from "@/data/teams";
 import type { Prediction } from "@/types";
 
-const DEMO_PLAYER_ID = "demo-player";
-const DEMO_LEAGUE_ID = "demo-league";
+const LOCAL_PLAYER_ID = "local-player";
+const LOCAL_LEAGUE_ID = "local-alpha";
 
 const targetOrder = ["p1", "p2", "p3", "pole", "fastest"] as const;
 type TargetKey = (typeof targetOrder)[number];
@@ -32,86 +32,73 @@ const targetLabels: Record<TargetKey, string> = {
 };
 
 export function PredictionsPage() {
-  const nextRace = getNextRace();
   const drivers = useMemo(() => getActiveDrivers(), []);
+  const julyRaces = useMemo(() => getJulyTestRaces(), []);
+  const fallbackRace = getNextRace();
 
   const [activeTarget, setActiveTarget] = useState<TargetKey>("p1");
+  const [selectedRaceId, setSelectedRaceId] = useState<string>(julyRaces[0]?.id ?? fallbackRace?.id ?? "");
   const [prediction, setPrediction] = useState<Prediction | null>(null);
-  const [saved, setSaved] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!nextRace) return;
-    const draft = readPredictionDraft(nextRace.id);
-    setPrediction(
-      draft ??
-        createEmptyPrediction(nextRace.id, DEMO_LEAGUE_ID, DEMO_PLAYER_ID) ??
-        createDemoPrediction(nextRace.id)
-    );
-  }, [nextRace]);
+  const selectedRace = getRaceById(selectedRaceId) ?? julyRaces[0] ?? fallbackRace;
 
-  if (!nextRace || !prediction) {
+  useEffect(() => {
+    if (!selectedRace) return;
+    const draft = readPredictionDraft(selectedRace.id);
+    setPrediction(draft ?? createEmptyPrediction(selectedRace.id, LOCAL_LEAGUE_ID, LOCAL_PLAYER_ID));
+    setMessage(null);
+  }, [selectedRace]);
+
+  if (!selectedRace || !prediction) {
     return (
-      <Card className="grid min-h-[220px] place-items-center">
-        <p className="text-sm text-zinc-400">Aucun GP actif pour pronostiquer.</p>
+      <Card className="grid min-h-[240px] place-items-center">
+        <p className="text-sm text-zinc-400">Aucune course de juillet disponible.</p>
       </Card>
     );
   }
 
   const currentPrediction = prediction;
-  const locked = isPredictionLocked(currentPrediction, nextRace);
-  const podiumSet = new Set(currentPrediction.podium.filter(Boolean));
-  const hasDuplicatePodium = podiumSet.size !== currentPrediction.podium.filter(Boolean).length;
-  const complete = Boolean(
-    currentPrediction.podium[0] &&
-      currentPrediction.podium[1] &&
-      currentPrediction.podium[2] &&
-      currentPrediction.poleDriverId &&
-      currentPrediction.fastestLapDriverId
-  );
-
+  const status = getRaceStatus(selectedRace);
+  const locked = isPredictionLocked(currentPrediction, selectedRace);
+  const complete = isCompletePrediction(currentPrediction);
   const selectedForTarget = getSelectedDriverId(currentPrediction, activeTarget);
   const disabledDriverIds =
     activeTarget === "p1" || activeTarget === "p2" || activeTarget === "p3"
-      ? currentPrediction.podium.filter((driverId) => driverId && driverId !== selectedForTarget)
+      ? currentPrediction.podium.filter((id) => id && id !== selectedForTarget)
       : [];
+  const hasDuplicatePodium =
+    new Set(currentPrediction.podium.filter(Boolean)).size !== currentPrediction.podium.filter(Boolean).length;
 
-  function setTargetDriver(target: TargetKey, driverId: string) {
-    const toggled = getSelectedDriverId(currentPrediction, target) === driverId ? "" : driverId;
-    setSaved(false);
-    setMessage(null);
+  function handleSelectDriver(driverId: string) {
+    const toggled = getSelectedDriverId(currentPrediction, activeTarget) === driverId ? "" : driverId;
 
-    if (target === "p1") {
+    if (activeTarget === "p1") {
       setPrediction({ ...currentPrediction, podium: [toggled, currentPrediction.podium[1], currentPrediction.podium[2]] });
-      return;
-    }
-    if (target === "p2") {
+      if (toggled) setActiveTarget("p2");
+    } else if (activeTarget === "p2") {
       setPrediction({ ...currentPrediction, podium: [currentPrediction.podium[0], toggled, currentPrediction.podium[2]] });
-      return;
-    }
-    if (target === "p3") {
+      if (toggled) setActiveTarget("p3");
+    } else if (activeTarget === "p3") {
       setPrediction({ ...currentPrediction, podium: [currentPrediction.podium[0], currentPrediction.podium[1], toggled] });
-      return;
-    }
-    if (target === "pole") {
+      if (toggled) setActiveTarget("pole");
+    } else if (activeTarget === "pole") {
       setPrediction({ ...currentPrediction, poleDriverId: toggled });
-      return;
+      if (toggled) setActiveTarget("fastest");
+    } else {
+      setPrediction({ ...currentPrediction, fastestLapDriverId: toggled });
     }
 
-    setPrediction({ ...currentPrediction, fastestLapDriverId: toggled });
+    setMessage(null);
   }
 
   function savePrediction() {
     if (locked) {
-      setMessage("Pronostics verrouillés pour ce GP.");
+      setMessage("Pronostics verrouillés pour cette course.");
       return;
     }
     if (hasDuplicatePodium) {
-      setMessage("Un pilote ne peut pas apparaître deux fois sur le podium.");
-      return;
-    }
-    if (!complete) {
-      setMessage("Complète tous les choix avant de sauvegarder.");
+      setMessage("Chaque pilote doit être unique sur le podium.");
       return;
     }
 
@@ -126,20 +113,42 @@ export function PredictionsPage() {
 
     writePredictionDraft(toSave);
     setPrediction(toSave);
-    setSaved(true);
-    setMessage("Prono sauvegardé localement ✅");
-    window.setTimeout(() => setSaved(false), 2500);
+    setMessage("Prono sauvegardé sur cet appareil ✅");
   }
 
   return (
-    <div className="space-y-5">
-      <RaceSpotlight race={nextRace} statusText={locked ? "Pronos verrouillés" : "Pronos ouverts"} />
+    <div className="space-y-6">
+      <RaceSpotlight race={selectedRace} statusText={statusToLabel(status)} />
 
-      <div className="grid gap-5 xl:grid-cols-[1.35fr_0.65fr]">
-        <Card className="space-y-4 overflow-hidden">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="text-lg font-semibold text-white">Choisis ta cible active</h2>
-            <Badge tone={locked ? "warning" : "success"}>{locked ? "Locked" : "Open"}</Badge>
+      <Card className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-sm font-semibold uppercase tracking-[0.18em] text-zinc-300">Course de test (juillet)</h2>
+          <Badge tone="neutral">Alpha locale</Badge>
+        </div>
+        <div className="grid gap-2 sm:grid-cols-3">
+          {julyRaces.map((race) => (
+            <button
+              key={race.id}
+              type="button"
+              onClick={() => setSelectedRaceId(race.id)}
+              className={`rounded-2xl border px-3 py-2 text-left text-sm transition-colors ${
+                selectedRaceId === race.id
+                  ? "border-racing bg-racing/15 text-white"
+                  : "border-white/10 bg-zinc-900/70 text-zinc-300 hover:border-racing/40"
+              }`}
+            >
+              <p className="font-semibold">{race.circuit}</p>
+              <p className="text-xs text-zinc-400">{race.short}</p>
+            </button>
+          ))}
+        </div>
+      </Card>
+
+      <div className="grid gap-5 xl:grid-cols-[1.3fr_0.7fr]">
+        <Card className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-lg font-semibold text-white">Pronostic course</h2>
+            <Badge tone={locked ? "warning" : "success"}>{locked ? "Verrouillé" : "Ouvert"}</Badge>
           </div>
 
           <div className="grid grid-cols-2 gap-2 md:grid-cols-5">
@@ -147,7 +156,7 @@ export function PredictionsPage() {
               <PredictionTargetCard
                 key={target}
                 label={targetLabels[target]}
-                value={getDriverDisplayName(drivers, getSelectedDriverId(prediction, target))}
+                value={getDriverDisplayName(drivers, getSelectedDriverId(currentPrediction, target))}
                 active={activeTarget === target}
                 disabled={locked}
                 onClick={() => setActiveTarget(target)}
@@ -156,7 +165,7 @@ export function PredictionsPage() {
           </div>
 
           <p className="text-xs text-zinc-400">
-            Étape active : <span className="font-semibold text-racing-glow">{targetLabels[activeTarget]}</span>
+            Cible active : <span className="font-semibold text-racing-glow">{targetLabels[activeTarget]}</span>
           </p>
 
           <DriverPickerGrid
@@ -164,30 +173,45 @@ export function PredictionsPage() {
             teams={teams2026}
             selectedDriverIds={selectedForTarget ? [selectedForTarget] : []}
             disabledDriverIds={disabledDriverIds}
-            onSelectDriver={(driverId) => setTargetDriver(activeTarget, driverId)}
+            onSelectDriver={handleSelectDriver}
             mode={activeTarget === "pole" || activeTarget === "fastest" ? "single" : "podium"}
           />
+
+          <div className="grid gap-2 sm:grid-cols-2">
+            <Button fullWidth size="lg" onClick={savePrediction} disabled={locked || hasDuplicatePodium}>
+              Sauvegarder mon prono
+            </Button>
+            <Link href="/resultats">
+              <Button fullWidth size="lg" variant="ghost">
+                Voir mon prono
+              </Button>
+            </Link>
+          </div>
         </Card>
 
         <div className="space-y-4">
           <PredictionSummary prediction={currentPrediction} drivers={drivers} />
 
+          <Card className="space-y-2">
+            <h3 className="text-sm font-semibold uppercase tracking-[0.16em] text-zinc-400">État local</h3>
+            <p className="text-sm text-zinc-200">
+              {prediction.submittedAt
+                ? "Prono sauvegardé sur cet appareil"
+                : "Aucun prono sauvegardé pour cette course"}
+            </p>
+            {currentPrediction.updatedAt ? (
+              <p className="text-xs text-zinc-400">
+                Dernière sauvegarde : {new Date(currentPrediction.updatedAt).toLocaleString("fr-FR")}
+              </p>
+            ) : null}
+            <p className="text-xs text-zinc-400">État : {complete ? "Complet" : "Incomplet"}</p>
+          </Card>
+
           {message ? (
-            <Card className={saved ? "border-emerald-400/30 bg-emerald-500/10" : "border-amber-400/30 bg-amber-500/10"}>
+            <Card className={message.includes("✅") ? "border-emerald-400/30 bg-emerald-500/10" : "border-amber-400/30 bg-amber-500/10"}>
               <p className="text-sm text-white">{message}</p>
             </Card>
           ) : null}
-
-          <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-1">
-            <Button fullWidth size="lg" onClick={savePrediction} disabled={locked || hasDuplicatePodium || !complete}>
-              Sauvegarder mon prono
-            </Button>
-            <Link href="/resultats">
-              <Button fullWidth size="lg" variant="ghost">
-                Voir mes résultats
-              </Button>
-            </Link>
-          </div>
         </div>
       </div>
     </div>
@@ -202,10 +226,24 @@ function getSelectedDriverId(prediction: Prediction, target: TargetKey): string 
   return prediction.fastestLapDriverId;
 }
 
-function getDriverDisplayName(
-  drivers: ReturnType<typeof getActiveDrivers>,
-  driverId: string
-): string {
+function getDriverDisplayName(drivers: ReturnType<typeof getActiveDrivers>, driverId: string): string {
   if (!driverId) return "";
   return drivers.find((driver) => driver.id === driverId)?.displayName ?? "Pilote inconnu";
+}
+
+function isCompletePrediction(prediction: Prediction): boolean {
+  return Boolean(
+    prediction.podium[0] &&
+      prediction.podium[1] &&
+      prediction.podium[2] &&
+      prediction.poleDriverId &&
+      prediction.fastestLapDriverId
+  );
+}
+
+function statusToLabel(status: "upcoming" | "open" | "locked" | "done"): string {
+  if (status === "open") return "Prono ouvert";
+  if (status === "locked") return "Prono verrouillé";
+  if (status === "done") return "Résultat en attente";
+  return "Préparation GP";
 }

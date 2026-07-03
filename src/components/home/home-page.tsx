@@ -1,8 +1,10 @@
-import Link from "next/link";
+"use client";
 
-import { demoLeague, demoLeagueMembers } from "@/data/demo-leagues";
-import { getNextRace } from "@/lib/domain/races";
-import { RaceCard } from "@/components/races/race-card";
+import Link from "next/link";
+import { useEffect, useState } from "react";
+
+import { getNextRace, getRaceStatus } from "@/lib/domain/races";
+import { readPredictionDraft } from "@/lib/storage/local-draft";
 import { RaceSpotlight } from "@/components/races/race-spotlight";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -10,24 +12,23 @@ import { Card } from "@/components/ui/card";
 import { RacingShell } from "@/components/ui/racing-shell";
 import { SectionHeader } from "@/components/ui/section-header";
 
-const statusText: Record<string, string> = {
-  done: "Course passée",
-  locked: "Pronos verrouillés",
-  open: "Pronos ouverts",
-  upcoming: "Démo locale",
-};
-
 export function HomePage() {
-  const nextRace = getNextRace();
-  const me = demoLeagueMembers.find((member) => member.me);
+  const race = getNextRace();
+  const statusLabel = race ? statusToLabel(getRaceStatus(race)) : "Aucune course active";
+  const [hasLocalPrediction, setHasLocalPrediction] = useState(false);
+
+  useEffect(() => {
+    if (!race) return;
+    setHasLocalPrediction(Boolean(readPredictionDraft(race.id)));
+  }, [race]);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <RacingShell className="space-y-4">
         <SectionHeader
           eyebrow="Mon Petit GP"
           title="Ton GP. Tes pronos."
-          description="5 choix avant le départ, score calculé après l’arrivée, puis duel entre amis au classement."
+          description="Version alpha de juillet : une expérience locale propre pour préparer, sauvegarder et vérifier ton prono."
         />
         <div className="grid gap-2 sm:grid-cols-3">
           <Link href="/pronostics">
@@ -37,7 +38,7 @@ export function HomePage() {
           </Link>
           <Link href="/resultats">
             <Button variant="ghost" fullWidth size="lg">
-              Voir les résultats demo
+              Voir mon prono
             </Button>
           </Link>
           <Link href="/classement">
@@ -48,42 +49,41 @@ export function HomePage() {
         </div>
       </RacingShell>
 
-      {nextRace ? (
-        <RaceSpotlight race={nextRace} statusText={statusText[nextRace.status] ?? "Démo locale"} />
-      ) : null}
+      {race ? <RaceSpotlight race={race} statusText={statusLabel} /> : null}
 
-      <div className="grid gap-4 lg:grid-cols-3">
-        {nextRace ? <RaceCard race={nextRace} /> : null}
-
+      <div className="grid gap-4 lg:grid-cols-2">
         <Card className="space-y-3">
-          <SectionHeader title="Ligue active" description={`${demoLeague.members} membres · code ${demoLeague.inviteCode}`} />
-          {me ? (
-            <div className="rounded-2xl border border-racing/30 bg-racing/10 p-3">
-              <p className="text-xs uppercase tracking-[0.15em] text-racing-glow">Toi</p>
-              <p className="mt-1 text-lg font-bold text-white">
-                #{me.rank} · {me.points} pts
-              </p>
-            </div>
-          ) : null}
-          <Link href="/ligues">
-            <Button variant="ghost" fullWidth>
-              Voir les ligues
-            </Button>
-          </Link>
+          <SectionHeader title="État alpha locale" />
+          <ul className="space-y-2 text-sm text-zinc-200">
+            <li className="rounded-xl bg-white/5 px-3 py-2">Prono enregistré en localStorage sur cet appareil</li>
+            <li className="rounded-xl bg-white/5 px-3 py-2">Sélection pilote + anti-doublons podium</li>
+            <li className="rounded-xl bg-white/5 px-3 py-2">Calcul du score prêt quand résultat local renseigné</li>
+          </ul>
         </Card>
 
         <Card className="space-y-3">
-          <SectionHeader title="Comment jouer" />
+          <SectionHeader title="Parcours de test juillet" />
           <div className="grid gap-2 text-sm">
-            <Step label="01" text="Choisis P1, P2, P3, Pole, meilleur tour." />
-            <Step label="02" text="Sauvegarde ton prono avant la deadline." />
-            <Step label="03" text="Compare ton score avec ta ligue." />
+            <Step label="01" text="Remplis ton prono sur /pronostics." />
+            <Step label="02" text="Vérifie l’état sauvegardé sur /resultats." />
+            <Step label="03" text="Renseigne un résultat local pour calculer le score." />
           </div>
-          <Badge tone="warning">Alpha locale — comptes et ligues en ligne bientôt</Badge>
+          <Badge tone="warning">
+            Alpha locale — tes pronos sont sauvegardés sur cet appareil. Les comptes et ligues en ligne arrivent bientôt.
+          </Badge>
         </Card>
       </div>
+
+      {race ? <LocalPredictionStatus hasLocalPrediction={hasLocalPrediction} /> : null}
     </div>
   );
+}
+
+function statusToLabel(status: "upcoming" | "open" | "locked" | "done"): string {
+  if (status === "open") return "Prono ouvert";
+  if (status === "locked") return "Prono verrouillé";
+  if (status === "done") return "Résultat en attente";
+  return "Prochain GP";
 }
 
 interface StepProps {
@@ -99,5 +99,19 @@ function Step({ label, text }: StepProps) {
       </span>
       <p className="text-zinc-200">{text}</p>
     </div>
+  );
+}
+
+function LocalPredictionStatus({ hasLocalPrediction }: { hasLocalPrediction: boolean }) {
+  return (
+    <Card className="space-y-2">
+      <SectionHeader title="Mon prono local" />
+      <p className="text-sm text-zinc-300">
+        Statut actuel : {hasLocalPrediction ? "Prono sauvegardé sur cet appareil" : "Aucun prono sauvegardé pour cette course"}.
+      </p>
+      <Link href="/pronostics">
+        <Button variant="ghost">Ouvrir les pronostics</Button>
+      </Link>
+    </Card>
   );
 }

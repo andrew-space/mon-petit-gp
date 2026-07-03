@@ -10,6 +10,11 @@ interface RaceSpotlightProps {
 }
 
 export function RaceSpotlight({ race, statusText }: RaceSpotlightProps) {
+  const weekendStart = new Date(new Date(race.raceAt).getTime() - 2 * 24 * 60 * 60 * 1000);
+  const weekendLabel = `${weekendStart.toLocaleDateString("fr-FR", { day: "2-digit", month: "long" })} — ${new Date(
+    race.raceAt
+  ).toLocaleDateString("fr-FR", { day: "2-digit", month: "long", year: "numeric" })}`;
+
   return (
     <RacingShell className="grid gap-5 lg:grid-cols-[1.2fr_0.8fr]">
       <div className="space-y-3">
@@ -18,7 +23,7 @@ export function RaceSpotlight({ race, statusText }: RaceSpotlightProps) {
         <p className="text-sm text-zinc-300">{race.circuit}</p>
         <div className="flex flex-wrap gap-2">
           <Badge>{statusText}</Badge>
-          <Badge tone="neutral">{new Date(race.raceAt).toLocaleDateString("fr-FR")}</Badge>
+          <Badge tone="neutral">{weekendLabel}</Badge>
           <Badge tone="neutral">Round {race.round}</Badge>
         </div>
       </div>

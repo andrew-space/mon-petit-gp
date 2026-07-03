@@ -56,6 +56,24 @@ const TRACKS: Record<string, TrackAsset> = {
     viewBox: "0 0 210 180",
     path: "M44 117 C42 87 54 64 84 56 C120 47 153 57 162 86 C171 111 154 130 126 132 C99 133 71 143 54 131 C48 127 45 123 44 117",
   },
+  "great-britain": {
+    key: "great-britain",
+    label: "Silverstone",
+    viewBox: "0 0 230 180",
+    path: "M22 72 C39 39 79 31 111 45 C138 56 156 38 179 53 C201 67 201 98 180 112 C155 128 140 95 118 96 C94 98 88 137 57 132 C28 127 10 101 22 72",
+  },
+  belgium: {
+    key: "belgium",
+    label: "Spa-Francorchamps",
+    viewBox: "0 0 240 180",
+    path: "M20 126 C28 93 41 63 60 36 C83 4 129 10 146 44 C158 70 149 96 170 110 C189 123 215 105 217 79 C220 123 184 153 141 149 C101 146 86 111 60 119 C42 124 33 145 20 126",
+  },
+  hungary: {
+    key: "hungary",
+    label: "Hungaroring",
+    viewBox: "0 0 225 180",
+    path: "M23 74 C34 37 78 26 111 42 C143 58 136 83 112 88 C91 92 93 114 120 118 C149 122 181 108 188 80 C197 46 170 21 134 21 C99 21 62 35 55 66 C49 90 32 102 23 74",
+  },
 };
 
 export function getRaceTrackAsset(race: Race): TrackAsset | undefined {

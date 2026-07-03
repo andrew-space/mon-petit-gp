@@ -1,76 +1,42 @@
-"use client";
+import Link from "next/link";
 
-import { useState } from "react";
-
-import { demoLeague, demoLeagueMembers, demoLeagues } from "@/data/demo-leagues";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { RacingShell } from "@/components/ui/racing-shell";
 import { SectionHeader } from "@/components/ui/section-header";
 
 export function LeaguesPage() {
-  const [copyMessage, setCopyMessage] = useState<string | null>(null);
-
-  async function copyLeagueCode() {
-    try {
-      await navigator.clipboard.writeText(demoLeague.inviteCode);
-      setCopyMessage("Code copié ✅");
-    } catch {
-      setCopyMessage("Impossible de copier automatiquement. Code: " + demoLeague.inviteCode);
-    }
-  }
-
   return (
     <div className="space-y-5">
       <RacingShell>
         <SectionHeader
           eyebrow="Ligues"
-          title="Crée ou rejoins ton paddock"
-          description="Une ligue = un code, un groupe, un classement. Mode local en attendant les comptes."
-          action={
-            <Button variant="ghost" onClick={copyLeagueCode}>
-              Copier code demo
-            </Button>
-          }
+          title="Ligues en ligne bientôt"
+          description="Pour l’instant, tu peux tester le prono localement pendant les GP de juillet."
         />
-        {copyMessage ? <p className="mt-2 text-xs text-zinc-300">{copyMessage}</p> : null}
       </RacingShell>
 
       <Card className="space-y-3">
-        <SectionHeader title="Ligue active" description={`${demoLeague.name} · ${demoLeague.members} membres`} />
-        <div className="flex flex-wrap gap-2">
-          <Badge tone="danger">{demoLeague.inviteCode}</Badge>
-          <Badge>{demoLeague.visibility}</Badge>
-          <Badge>Saison {demoLeague.season}</Badge>
-        </div>
-        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-          {demoLeagueMembers.map((member) => (
-            <div key={member.id} className="rounded-xl border border-white/10 bg-white/5 px-3 py-2">
-              <p className="text-sm font-semibold text-white">{member.displayName}</p>
-              <p className="text-xs text-zinc-400">
-                #{member.rank} · {member.points} pts
-              </p>
-            </div>
-          ))}
-        </div>
+        <SectionHeader title="Mode actuel" />
+        <ul className="space-y-2 text-sm text-zinc-300">
+          <li className="rounded-xl bg-white/5 px-3 py-2">Pronostics sauvegardés en local sur ton appareil</li>
+          <li className="rounded-xl bg-white/5 px-3 py-2">Aucune ligue compétitive réelle en alpha</li>
+          <li className="rounded-xl bg-white/5 px-3 py-2">Comptes et ligues multi-joueurs prévus avec Supabase</li>
+        </ul>
       </Card>
 
       <Card className="space-y-3">
-        <SectionHeader title="Mes autres ligues demo" />
+        <SectionHeader title="Actions utiles maintenant" />
         <div className="grid gap-2 sm:grid-cols-2">
-          {demoLeagues.map((league) => (
-            <div key={league.id} className="rounded-xl border border-white/10 bg-zinc-900/75 px-3 py-2">
-              <p className="text-sm font-semibold text-white">{league.name}</p>
-              <p className="text-xs text-zinc-400">
-                {league.inviteCode} · {league.members} membres
-              </p>
-            </div>
-          ))}
+          <Link href="/pronostics">
+            <Button fullWidth>Faire mon prono</Button>
+          </Link>
+          <Link href="/resultats">
+            <Button fullWidth variant="ghost">
+              Voir mon état prono
+            </Button>
+          </Link>
         </div>
-        <p className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-100">
-          Comptes bientôt : création/join en ligne arrivera avec Supabase.
-        </p>
       </Card>
     </div>
   );
